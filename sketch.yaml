@@ -1,0 +1,14 @@
+profiles:
+  esp32:
+    fqbn: esp32:esp32:esp32
+    platforms:
+      - platform: esp32:esp32 (3.3.8)
+    libraries:
+      - HX711 Arduino Library (0.7.5)
+    port: /dev/cu.usbserial-0001
+    port_config:
+      baudrate: "115200"
+
+default_profile: esp32
+default_port: /dev/cu.usbserial-0001
+default_fqbn: esp32:esp32:esp32
