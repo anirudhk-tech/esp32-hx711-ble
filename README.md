@@ -29,24 +29,26 @@ of `esp32-hx711-ble.ino`.
 
 ## BLE interface
 
-The firmware exposes a single custom service:
+The firmware implements the standard **Bluetooth SIG Weight Scale Service**, so
+the Mizu app and any generic BLE weight-scale client can read it:
 
 | | UUID | Properties | Payload |
 |---|------|-----------|---------|
-| **Weight Service** | `a8f3c1d0-2b4e-4f6a-9c1d-3e5f7a9b0c2d` | — | — |
-| **Weight Measurement** | `a8f3c1d1-2b4e-4f6a-9c1d-3e5f7a9b0c2d` | `READ`, `NOTIFY` | 4 bytes, IEEE-754 `float32`, little-endian, **kilograms** |
+| **Weight Scale** (service) | `0x181D` | — | — |
+| **Weight Measurement** | `0x2A9D` | `NOTIFY` | 3 bytes: flags (`0x00`, SI) + weight `uint16` little-endian @ 0.005 kg |
+| **Weight Scale Feature** | `0x2A9E` | `READ` | `uint32` little-endian; weight-resolution field = 0.005 kg |
 
-The characteristic notifies once per second (1 Hz) — a standard, low-power cadence
-for a sensor. Clients can also issue a plain `READ` for the latest value on demand.
-The device advertises as **`Mizu Hydration Scale`** and re-advertises automatically
-after a client disconnects.
+Clients **subscribe** to the Weight Measurement characteristic, which notifies once
+per second (1 Hz) — a standard, low-power cadence for a sensor. The device
+advertises as **`Mizu Hydration Scale`** and re-advertises automatically after a
+client disconnects.
 
-Decoding the payload (Kotlin):
+Decoding the 3-byte payload (Kotlin) — this is exactly what the app's
+`HydrationRepository` does:
 
 ```kotlin
-val weightKg = ByteBuffer.wrap(bytes)
-    .order(ByteOrder.LITTLE_ENDIAN)
-    .float
+val raw = ((bytes[2].toInt() and 0xFF) shl 8) or (bytes[1].toInt() and 0xFF)
+val weightKg = raw * 0.005
 ```
 
 ## Build & flash
@@ -86,7 +88,7 @@ The scale auto-tares (zeroes) on every boot, so power it up unloaded.
 
 ## Status
 
-Production-ready firmware: standard GATT structure, 1 Hz notifications, noise
-filtering via multi-sample averaging, auto-tare, and connection-aware
-re-advertising. Battery/Device-Information services and persisted calibration are
-possible future additions.
+Production-ready firmware: standards-compliant SIG Weight Scale Service, 1 Hz
+notifications, noise filtering via multi-sample averaging, auto-tare, and
+connection-aware re-advertising. Battery/Device-Information services and persisted
+calibration are possible future additions.
